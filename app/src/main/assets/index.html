@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050907">
+<title>SAM LANGUAGE MASTER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050907;color:#00ff75;font-family:monospace}
+canvas{position:fixed;inset:0;z-index:0;opacity:.16;pointer-events:none}
+main{position:relative;z-index:1;max-width:850px;margin:auto;padding:18px}
+header{text-align:center;border-bottom:1px solid #00ff75;padding:20px 5px}
+h1{font-size:25px;color:#00ff75;text-shadow:0 0 12px #00ff75}
+.small{color:#8bffb9;font-size:12px}
+.panel{background:#08120d;border:1px solid #087a42;border-radius:12px;padding:15px;margin-top:15px;box-shadow:0 0 12px #002c16}
+select,textarea,input{width:100%;background:#020604;color:#00ff75;border:1px solid #168b50;border-radius:8px;padding:12px;font:inherit;margin:7px 0}
+textarea{height:150px;resize:vertical}
+button{background:#092b18;color:#00ff75;border:1px solid #00ff75;border-radius:8px;padding:12px 15px;font-weight:bold;margin:5px 2px}
+button:active{background:#00ff75;color:#001a0b}
+#output{color:#ff4545;white-space:pre-wrap;min-height:90px;overflow-wrap:anywhere}
+h3{color:#ff4545}
+.word{display:inline-block;border:1px solid #17643b;padding:5px;margin:3px;border-radius:5px}
+footer{text-align:center;color:#72977e;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<main>
+<header>
+<h1>SAM LANGUAGE MASTER</h1>
+<div class="small">OFFLINE LANGUAGE & LEARNING SYSTEM</div>
+<div class="small">NO API • NO INTERNET REQUIRED</div>
+</header>
+
+<section class="panel">
+<h3>01 / TRANSLATOR</h3>
+<select id="direction">
+<option value="en-ne">ENGLISH → NEPALI</option>
+<option value="ne-en">NEPALI → ENGLISH</option>
+</select>
+<textarea id="source" placeholder="Type or paste your text here..."></textarea>
+<button onclick="translateText()">TRANSLATE</button>
+<button onclick="clearAll()">CLEAR</button>
+<button onclick="copyResult()">COPY RESULT</button>
+<button onclick="speakResult()">SPEAK</button>
+<div class="small">TRANSLATED OUTPUT</div>
+<div class="panel" id="output">Your translation will appear here.</div>
+<div class="small" id="status">OFFLINE ENGINE READY</div>
+</section>
+
+<section class="panel">
+<h3>02 / OFFLINE DICTIONARY</h3>
+<input id="word" placeholder="Enter an English or Nepali word">
+<button onclick="lookup()">SEARCH WORD</button>
+<div id="dictionaryResult"></div>
+</section>
+
+<section class="panel">
+<h3>03 / MY SAVED WORDS</h3>
+<div id="savedWords"></div>
+</section>
+
+<footer>
+SAM LAB • LANGUAGE MASTER • VERSION 1.0<br>
+Bundled offline starter language pack
+</footer>
+</main>
+
+<script>
+const EN_NE = {
+"hello":"नमस्कार","hi":"नमस्ते","good morning":"शुभ प्रभात",
+"good night":"शुभ रात्री","thank you":"धन्यवाद",
+"please":"कृपया","sorry":"माफ गर्नुहोस्","yes":"हो","no":"होइन",
+"water":"पानी","food":"खाना","book":"किताब","school":"विद्यालय",
+"student":"विद्यार्थी","teacher":"शिक्षक","friend":"साथी",
+"family":"परिवार","house":"घर","home":"घर","love":"माया",
+"life":"जीवन","language":"भाषा","english":"अंग्रेजी",
+"nepali":"नेपाली","science":"विज्ञान","biology":"जीवविज्ञान",
+"chemistry":"रसायनशास्त्र","physics":"भौतिकशास्त्र",
+"mathematics":"गणित","computer":"कम्प्युटर","phone":"फोन",
+"mobile":"मोबाइल","internet":"इन्टरनेट","time":"समय",
+"day":"दिन","night":"रात","today":"आज","tomorrow":"भोलि",
+"yesterday":"हिजो","beautiful":"सुन्दर","good":"राम्रो",
+"bad":"नराम्रो","big":"ठूलो","small":"सानो","new":"नयाँ",
+"old":"पुरानो","happy":"खुसी","sad":"दुःखी","important":"महत्त्वपूर्ण",
+"learn":"सिक्नु","read":"पढ्नु","write":"लेख्नु","speak":"बोल्नु",
+"listen":"सुन्नु","understand":"बुझ्नु","work":"काम",
+"study":"अध्ययन","eat":"खानु","drink":"पिउनु","go":"जानु",
+"come":"आउनु","make":"बनाउनु","help":"मद्दत","think":"सोच्नु",
+"what":"के","where":"कहाँ","when":"कहिले","why":"किन",
+"who":"को","how":"कसरी","i":"म","you":"तिमी","we":"हामी",
+"they":"उनीहरू","he":"ऊ","she":"उनी","this":"यो","that":"त्यो",
+"is":"हो","are":"हुन्","am":"हुँ","my":"मेरो","your":"तिम्रो",
+"our":"हाम्रो","name":"नाम","student life":"विद्यार्थी जीवन",
+"how are you":"तिमीलाई कस्तो छ","i am fine":"म ठीक छु",
+"what is your name":"तिम्रो नाम के हो",
+"my name is":"मेरो नाम"
+};
+
+const NE_EN = {
+"नमस्कार":"hello","नमस्ते":"hello","धन्यवाद":"thank you",
+"कृपया":"please","माफ गर्नुहोस्":"sorry","हो":"yes","होइन":"no",
+"पानी":"water","खाना":"food","किताब":"book","विद्यालय":"school",
+"विद्यार्थी":"student","शिक्षक":"teacher","साथी":"friend",
+"परिवार":"family","घर":"house","माया":"love","जीवन":"life",
+"भाषा":"language","अंग्रेजी":"English","नेपाली":"Nepali",
+"विज्ञान":"science","जीवविज्ञान":"biology","रसायनशास्त्र":"chemistry",
+"भौतिकशास्त्र":"physics","गणित":"mathematics","समय":"time",
+"दिन":"day","रात":"night","आज":"today","भोलि":"tomorrow",
+"हिजो":"yesterday","सुन्दर":"beautiful","राम्रो":"good",
+"नराम्रो":"bad","ठूलो":"big","सानो":"small","नयाँ":"new",
+"पुरानो":"old","खुसी":"happy","दुःखी":"sad","पढ्नु":"read",
+"लेख्नु":"write","बोल्नु":"speak","सुन्नु":"listen",
+"बुझ्नु":"understand","काम":"work","अध्ययन":"study",
+"खानु":"eat","पिउनु":"drink","जानु":"go","आउनु":"come",
+"बनाउनु":"make","मद्दत":"help","सोच्नु":"think",
+"के":"what","कहाँ":"where","कहिले":"when","किन":"why",
+"को":"who","कसरी":"how","म":"I","तिमी":"you",
+"हामी":"we","उनीहरू":"they","मेरो":"my","तिम्रो":"your",
+"हाम्रो":"our","नाम":"name"
+};
+
+const PHRASES_EN_NE = {
+"how are you":"तिमीलाई कस्तो छ?",
+"i am fine":"म ठीक छु।",
+"what is your name":"तिम्रो नाम के हो?",
+"my name is":"मेरो नाम",
+"where are you from":"तिमी कहाँबाट आएका हौ?",
+"i don't understand":"मैले बुझिनँ।",
+"thank you very much":"धेरै धेरै धन्यवाद।",
+"good morning":"शुभ प्रभात।",
+"see you tomorrow":"भोलि भेटौँला।",
+"i am a student":"म विद्यार्थी हुँ।",
+"i study science":"म विज्ञान पढ्छु।"
+};
+
+const PHRASES_NE_EN = {
+"तिमीलाई कस्तो छ":"How are you?",
+"म ठीक छु":"I am fine.",
+"तिम्रो नाम के हो":"What is your name?",
+"मैले बुझिनँ":"I don't understand.",
+"धेरै धेरै धन्यवाद":"Thank you very much.",
+"शुभ प्रभात":"Good morning.",
+"भोलि भेटौँला":"See you tomorrow.",
+"म विद्यार्थी हुँ":"I am a student.",
+"म विज्ञान पढ्छु":"I study science."
+};
+
+function translateText(){
+ const text=document.getElementById('source').value.trim();
+ const dir=document.getElementById('direction').value;
+ if(!text){document.getElementById('status').textContent="PLEASE ENTER TEXT";return;}
+ const dict=dir==="en-ne"?EN_NE:NE_EN;
+ const phrases=dir==="en-ne"?PHRASES_EN_NE:PHRASES_NE_EN;
+ const normalized=text.toLowerCase().trim().replace(/[.!?]+$/,"");
+ if(phrases[normalized]){
+   showOutput(phrases[normalized]);
+   return;
+ }
+ let result=text;
+ const keys=Object.keys(dict).sort((a,b)=>b.length-a.length);
+ keys.forEach(key=>{
+   const escaped=key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+   const pattern=dir==="en-ne"
+     ? new RegExp("\\b"+escaped+"\\b","gi")
+     : new RegExp(escaped,"g");
+   result=result.replace(pattern,dict[key]);
+ });
+ showOutput(result);
+}
+
+function showOutput(value){
+ document.getElementById('output').textContent=value;
+ document.getElementById('status').textContent=
+ "OFFLINE STARTER DICTIONARY USED. CHECK CONTEXT AND GRAMMAR.";
+}
+
+function clearAll(){
+ document.getElementById('source').value="";
+ document.getElementById('output').textContent="Your translation will appear here.";
+ document.getElementById('status').textContent="OFFLINE ENGINE READY";
+}
+
+function copyResult(){
+ const value=document.getElementById('output').textContent;
+ if(navigator.clipboard) navigator.clipboard.writeText(value);
+ document.getElementById('status').textContent="COPY REQUESTED";
+}
+
+function speakResult(){
+ const value=document.getElementById('output').textContent;
+ const dir=document.getElementById('direction').value;
+ if(window.SamAndroid){
+   SamAndroid.speak(value,dir==="en-ne"?"ne":"en");
+ }else{
+   document.getElementById('status').textContent="ANDROID SPEECH NOT AVAILABLE";
+ }
+}
+
+function lookup(){
+ const q=document.getElementById('word').value.trim().toLowerCase();
+ const box=document.getElementById('dictionaryResult');
+ if(!q){box.textContent="Enter a word.";return;}
+ const meaning=EN_NE[q]||NE_EN[q]||"यो शब्द starter dictionary मा भेटिएन।";
+ const examples=[
+   "I learn something new every day. = म हरेक दिन केही नयाँ कुरा सिक्छु।",
+   "Please help me. = कृपया मलाई मद्दत गर्नुहोस्।",
+   "I read a book. = म किताब पढ्छु।",
+   "This is important. = यो महत्त्वपूर्ण छ।",
+   "We study science. = हामी विज्ञान पढ्छौँ।"
+ ];
+ box.innerHTML="";
+ const title=document.createElement("h3");
+ title.textContent=q+" → "+meaning;
+ box.appendChild(title);
+ const p=document.createElement("p");
+ p.textContent="Usage: शब्दको अर्थ वाक्यको सन्दर्भअनुसार फरक हुन सक्छ।";
+ box.appendChild(p);
+ examples.forEach(x=>{
+   const div=document.createElement("div");
+   div.className="word";
+   div.textContent=x;
+   box.appendChild(div);
+ });
+ const save=document.createElement("button");
+ save.textContent="SAVE WORD";
+ save.onclick=()=>saveWord(q,meaning);
+ box.appendChild(save);
+}
+
+function saveWord(word,meaning){
+ let list=JSON.parse(localStorage.getItem("sam_words")||"[]");
+ if(!list.some(x=>x.word===word))list.push({word,meaning});
+ localStorage.setItem("sam_words",JSON.stringify(list));
+ renderSaved();
+}
+
+function renderSaved(){
+ const box=document.getElementById("savedWords");
+ box.innerHTML="";
+ const list=JSON.parse(localStorage.getItem("sam_words")||"[]");
+ if(!list.length){box.textContent="No saved words yet.";return;}
+ list.forEach(x=>{
+   const p=document.createElement("p");
+   p.className="word";
+   p.textContent=x.word+" = "+x.meaning;
+   box.appendChild(p);
+ });
+}
+renderSaved();
+
+const canvas=document.getElementById("matrix");
+const ctx=canvas.getContext("2d");
+let drops=[];
+function resize(){
+ canvas.width=innerWidth;canvas.height=innerHeight;
+ drops=Array(Math.floor(canvas.width/16)).fill(1);
+}
+resize();window.addEventListener("resize",resize);
+function rain(){
+ ctx.fillStyle="rgba(0,0,0,0.08)";
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle="#00ff75";ctx.font="14px monospace";
+ drops.forEach((y,i)=>{
+   const char=String.fromCharCode(0x30A0+Math.random()*96);
+   ctx.fillText(char,i*16,y*16);
+   if(y*16>canvas.height&&Math.random()>.975)drops[i]=0;
+   drops[i]++;
+ });
+ requestAnimationFrame(rain);
+}
+rain();
+</script>
+</body>
+</html>
